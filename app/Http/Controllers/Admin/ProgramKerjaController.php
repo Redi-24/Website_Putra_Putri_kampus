@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Galeri;
+use App\Models\Programkerja;
 use Illuminate\Http\Request;
 
 class ProgramKerjaController extends Controller
@@ -10,9 +13,22 @@ class ProgramKerjaController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $programkerja = Programkerja::with('category.galeris')->get();
+
+        $categories = Category::all();
+
+        $query = Galeri::with('category');
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        $galeris = $query->get();
+
+
+        return view('admin.proker.index', compact('programkerja','galeris','categories'));
     }
 
     /**
@@ -20,7 +36,9 @@ class ProgramKerjaController extends Controller
      */
     public function create()
     {
-        //
+        $category = Category::all();
+
+        return view('admin.proker.create', compact('category'));
     }
 
     /**
@@ -28,7 +46,19 @@ class ProgramKerjaController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'title'=>'required',
+            'description'=>'required',
+            'category_id'=>'required'
+        ]);
+
+        Programkerja::create([
+            'title'=> $request->title,
+            'description'=>$request->description,
+            'category_id' => $request->category_id
+        ]);
+
+        return redirect()->route('admin.proker.index');
     }
 
     /**
@@ -36,7 +66,10 @@ class ProgramKerjaController extends Controller
      */
     public function show(string $id)
     {
-        //
+
+        $proker = Programkerja::findOrFail($id);
+
+        return view('admin.proker.show', compact('proker'));
     }
 
     /**
@@ -44,7 +77,9 @@ class ProgramKerjaController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $proker = Programkerja::findOrFail($id);
+
+        return view('admin.proker.edit', compact('proker'));
     }
 
     /**
@@ -52,7 +87,17 @@ class ProgramKerjaController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $proker = Programkerja::findOrFail($id);
+
+        $data = $request->validate([
+        'title' => 'required',
+        'description' => 'required'
+        ]);
+
+        $proker->update($data);
+
+        return redirect()->route('admin.proker.index')
+            ->with('success', 'Program Kerja berhasil diperbarui.');
     }
 
     /**
@@ -60,6 +105,11 @@ class ProgramKerjaController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $proker = Programkerja::findOrFail($id);
+
+        $proker->delete();
+
+        return redirect()->route('admin.proker.index')
+        ->with('success', 'Program kerja berhasil dihapus.');
     }
 }

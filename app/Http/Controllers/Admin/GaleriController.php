@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Galeri;
+use App\Models\Category;
 use Illuminate\Http\Request;
 
 class GaleriController extends Controller
@@ -10,9 +12,22 @@ class GaleriController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $categories = Category::all();
+
+        $query = Galeri::with('category');
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        $galeris = $query->get();
+
+        return view('admin.galeri.index', compact(
+            'galeris',
+            'categories'
+        ));
     }
 
     /**
@@ -20,7 +35,8 @@ class GaleriController extends Controller
      */
     public function create()
     {
-        //
+        $categories = Category::all();
+        return view('admin.galeri.album', compact('categories'));
     }
 
     /**
@@ -28,7 +44,27 @@ class GaleriController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'title' => 'required',
+            'category_id' => 'required',
+            'cover_image' => 'required|image',
+            'description' => 'required',
+        ]);
+
+            // Upload cover
+        $cover = $request->file('cover_image')
+            ->store('album_covers', 'public');
+
+        // Simpan ke database
+        Galeri::create([
+            'title' => $request->title,
+            'category_id' => $request->category_id,
+            'cover_image' => $cover,
+            'description' => $request->description,
+        ]);
+
+        return redirect()->route('admin.galeri.index');
+
     }
 
     /**
@@ -36,7 +72,9 @@ class GaleriController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $galeri = Galeri::with('category')->findOrFail($id);
+
+        return view('admin.galeri.show', compact('galeri'));
     }
 
     /**
